@@ -1,4 +1,4 @@
-/* consent.js v1 — GA4 with Consent Mode v2. GA loads only after {{GA4_ID}} is replaced. */
+/* consent.js v2 — GA4 loads only after the visitor accepts analytics cookies. */
 (function () {
   var GA4_ID = 'G-H1KH9JW7RB';
   var KEY = 'tw_consent';
@@ -14,9 +14,12 @@
 
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  if (saved === 'granted') applyConsent(true);
+  var loaded = false;
 
-  if (GA4_ID.indexOf('{{') !== 0) {
+  // Google Analytics is only downloaded after the visitor clicks Accept (or accepted before).
+  function loadGA() {
+    if (loaded || GA4_ID.indexOf('{{') === 0 || GA4_ID.indexOf('%%') === 0) return;
+    loaded = true;
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA4_ID;
@@ -28,7 +31,10 @@
   function applyConsent(granted) {
     var v = granted ? 'granted' : 'denied';
     gtag('consent', 'update', { ad_storage: v, analytics_storage: v, ad_user_data: v, ad_personalization: v });
+    if (granted) loadGA();
   }
+
+  if (saved === 'granted') applyConsent(true);
 
   function save(granted) {
     try { localStorage.setItem(KEY, granted ? 'granted' : 'denied'); } catch (e) {}
